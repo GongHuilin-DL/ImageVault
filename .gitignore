@@ -1,0 +1,60 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ---- Virtual envs ----
+.venv/
+venv/
+env/
+ENV/
+.conda/
+
+# ---- Index & data (never commit) ----
+*.db
+*.db-wal
+*.db-shm
+*.db.bad
+*.json.bak
+*copy*
+*.pdf
+index.json
+scj3/
+data/
+images/
+thumbs/
+*.zip
+
+# ---- Editor / OS ----
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Logs ----
+*.log

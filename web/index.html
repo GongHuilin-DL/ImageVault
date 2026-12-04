@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gallery 本地图片管理系统</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">◧</span><b>Gallery</b><em>本地图片管理</em></div>
+  <div class="search-box">
+    <div class="search-input-wrap">
+      <input id="q" type="text" placeholder='检索：拉面 AND page>=3400 ｜ title:京都 OR title:Kyoto ｜ images>=3' autocomplete="off" spellcheck="false">
+      <button id="btnClearQ" title="清空 (Esc)">✕</button>
+      <div id="suggest" class="suggest hidden"></div>
+    </div>
+    <button id="btnSearch" class="primary">搜索 ⏎</button>
+    <button id="btnSaveView" title="把当前检索条件存为视图">★</button>
+    <div id="views" class="views"></div>
+    <div id="historyWrap" class="history-wrap">
+      <button id="btnHistory" title="历史检索">🕘</button>
+      <div id="historyList" class="history-list hidden"></div>
+      <button id="btnHelp" title="帮助 (?)">?</button>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span id="stat" class="stat"></span>
+    <button id="btnAdd" title="新增视频 (N)">＋ 新增</button>
+    <button id="btnSettings" title="布局设置 (Ctrl+,)">⚙</button>
+  </div>
+</header>
+
+<div id="err" class="err hidden"></div>
+
+<main id="main">
+  <div id="gallery" class="gallery"></div>
+  <div id="empty" class="empty hidden">没有匹配的结果，试试更宽松的条件</div>
+  <div id="sentinel" class="sentinel"></div>
+  <div id="loading" class="loading hidden">加载中…</div>
+</main>
+
+<div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true">
+  <div class="lb-image-area" id="lbImageArea">
+    <img id="lbImg" alt="" draggable="false">
+    <div id="lbZoomInfo" class="lb-zoom-info hidden"></div>
+    <button class="lb-nav up" id="lbPrevImg" title="上一张 (↑)">▲</button>
+    <button class="lb-nav down" id="lbNextImg" title="下一张 (↓ / 空格)">▼</button>
+    <div class="lb-counter">图片 <b id="lbImgIdx">1</b> / <b id="lbImgTotal">1</b></div>
+    <button class="lb-close" id="lbClose" title="关闭 (Esc)">✕</button>
+    <button class="lb-omni" id="lbFullscreen" title="全屏查看 (F)">⛶ 全屏</button>
+    <button class="lb-zoom" id="lbZoomIn" title="放大 (+)">＋</button>
+    <button class="lb-zoom" id="lbZoomOut" title="缩小 (-)">－</button>
+    <button class="lb-omni" id="lbOmni" title="适应 / 原始大小 (Ctrl+0 / Ctrl+1)">⤢</button>
+  </div>
+  <div class="lb-bottom">
+    <div class="lb-strip" id="lbStrip"></div>
+    <div class="lb-info">
+      <div class="lb-title" id="lbTitle"></div>
+      <div class="lb-meta" id="lbMeta"></div>
+      <div class="lb-bar">
+        <button id="lbCopyTitle">复制标题</button>
+        <button id="lbCopyUrl">复制视频链接</button>
+        <button id="lbCopyPath">复制本地路径</button>
+        <button id="lbOpenUrl">▶ 打开原视频</button>
+        <button id="lbOpenFolder">📁 打开原图文件夹</button>
+        <span class="lb-sep"></span>
+        <button id="lbPrev">← 上一个视频 (Q)</button>
+        <button id="lbNext">下一个视频 (E) →</button>
+        <div class="lb-progress"><div id="lbProgress" class="lb-progress-bar"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 新增视频 -->
+<div id="addModal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <header><b>＋ 新增视频</b><button id="addClose" title="关闭当前窗口 (Esc)">✕</button></header>
+    <div class="modal-body">
+      <label>页码<input id="addPage" type="number" min="1" placeholder="如 3400"></label>
+      <label>视频文件夹名<input id="addName" type="text" placeholder="如 video_3400_9（不允许包含 / \）"></label>
+      <label>视频标题<input id="addTitle" type="text" placeholder="中 / 英 / 日 文均可"></label>
+      <label>视频链接<input id="addUrl" type="text" placeholder="https://..."></label>
+      <label class="full">图片 URL（每行一个，可选；与本地图片可同时添加）<textarea id="addUrls" rows="4" placeholder="https://.../1.jpg&#10;https://.../2.jpg"></textarea></label>
+      <label class="full">本地图片路径（每行一个，可选；已存在于本地）<textarea id="addPaths" rows="3" placeholder="D:\images\a.jpg&#10;/Users/me/a.png"></textarea></label>
+      <div id="addMsg" class="add-msg"></div>
+    </div>
+    <footer>
+      <span class="hint">落地到 {数据根}/{页码}/{文件夹名}/，并同步索引</span>
+      <button id="addCancel">取消</button>
+      <button id="addOk" class="primary">保存并入库</button>
+    </footer>
+  </div>
+</div>
+
+<!-- 布局设置 -->
+<div id="setModal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <header><b>⚙ 布局设置</b><button id="setClose" title="关闭当前窗口 (Esc)">✕</button></header>
+    <div class="modal-body">
+      <label>列数（0 = 按列宽自适应）<input id="setCols" type="number" min="0" max="12"></label>
+      <label>列宽 px<input id="setColW" type="number" min="120" max="600"></label>
+      <label>间距 px<input id="setGap" type="number" min="4" max="40"></label>
+      <label>卡片最大高度 px<input id="setCardH" type="number" min="120" max="800"></label>
+      <label>长图判定宽高比<input id="setLong" type="number" min="1" max="5" step="0.1"></label>
+      <label>每页数量<input id="setPageSize" type="number" min="10" max="500"></label>
+      <label>主题<select id="setTheme"><option value="dark">深色</option><option value="light">浅色</option></select></label>
+      <label>封面填充<select id="setFit"><option value="cover">裁切填充</option><option value="contain">完整显示</option></select></label>
+      <label class="chk"><input id="setTitle" type="checkbox">显示标题</label>
+      <label class="chk"><input id="setMeta" type="checkbox">显示页码 / 张数</label>
+    </div>
+    <footer><span class="hint">设置保存在浏览器本地</span><button id="setReset">恢复默认</button><button id="setOk" class="primary">确定</button></footer>
+  </div>
+</div>
+
+<!-- 帮助 -->
+<div id="helpModal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-card wide">
+    <header><b>? 检索语法与快捷键</b><button id="helpClose" title="关闭当前窗口 (Esc)">✕</button>
+      <button id="helpMd" class="help-md-btn" title="下载 搜索语法.md">⤓ 语法.md</button>
+    </header>
+    <div class="modal-body help">
+      <div>
+        <h4>检索语法（类似 SQL 的 WHERE 子句） <a id="helpMdLink" class="help-md-link" href="/搜索语法.md" target="_blank" rel="noopener">查看完整文档 ↗</a></h4>
+        <pre id="helpSyntax">加载中…</pre>
+        <h4>可检索字段</h4>
+        <p>title / url / name / path / page / images / id</p>
+      </div>
+      <div>
+        <h4>快捷键</h4>
+        <table>
+          <tr><th>/</th><td>聚焦搜索框</td></tr>
+          <tr><th>Enter</th><td>搜索</td></tr>
+          <tr><th>Esc</th><td>关闭弹窗 / 灯箱，或清空搜索</td></tr>
+          <tr><th>Ctrl+Enter</th><td>在结果中打开第一张</td></tr>
+          <tr><th>↑ ↓ ← → / PgUp PgDn Home End</th><td>在网格中移动焦点</td></tr>
+          <tr><th>Enter / Space</th><td>打开焦点卡片 / 下一张图</td></tr>
+          <tr><th>Q / E</th><td>上一个 / 下一个视频</td></tr>
+          <tr><th>F</th><td>灯箱全屏</td></tr><tr><th>+ / - / Ctrl+0 / Ctrl+1</th><td>缩放；适应 / 100%</td></tr>
+          <tr><th>C</th><td>复制标题</td></tr><tr><th>U</th><td>复制链接</td></tr><tr><th>P</th><td>复制本地路径</td></tr>
+          <tr><th>N</th><td>新增视频</td></tr><tr><th>? / Ctrl+,</th><td>帮助 / 设置</td></tr>
+        </table>
+      </div>
+      <div class="help-tip">鼠标：单击封面打开灯箱；左键单击图片复制链接、右键单击复制标题（沿用旧工具习惯）。</div>
+      <div><button id="helpCopy" class="cv">复制快捷键速查</button></div>
+    </div>
+  </div>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+# ImageVault runtime dependencies
+# Python >= 3.9  (tested on 3.11)
+
+fastapi>=0.110
+uvicorn[standard]>=0.29
+PY>=1.0
